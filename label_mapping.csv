@@ -1,0 +1,8 @@
+attack_label_id,attack_label
+0,Exploit_Malware
+1,Network_Activity
+2,Normal_or_Flow
+3,Other_Alert
+4,Protocol_Anomaly
+5,Reconnaissance_Scan
+6,Web_Attack

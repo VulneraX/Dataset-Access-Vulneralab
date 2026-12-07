@@ -1,0 +1,65 @@
+column,dtype,role,description,notes
+timestamp_utc,object,TIME,Event time normalized to UTC ISO-8601 with microseconds (mixed input formats unified).,Use for temporal splits/ordering; not a model feature.
+date,object,TIME,"Calendar date (UTC), YYYY-MM-DD.",Derived from timestamp_utc.
+hour,int64,A,"Hour of day, 0-23 UTC.",Recommended feature.
+day_of_week,int64,A,"Day of week, 0=Monday..6=Sunday.",Recommended feature.
+is_weekend,int64,A,1 if Saturday/Sunday.,Redundant with day_of_week.
+sensor,object,C,Logging component: suricata or fatt (primary subset).,Leaks label: fatt is single-class (Reconnaissance_Scan). Do not use as input.
+event_type,object,C,"Log record type (e.g. http, alert, anomaly, event).",Label-defining (~98% purity). Leakage if used as feature.
+src_ip,object,ID,Source IPv4 address (canonical; leading zeros stripped).,Group key. Pseudonymize before public release.
+src_port,Int64,B,Source port; -1 sentinel recoded to missing.,Low signal / high cardinality.
+dest_port,Int64,A,Destination port; -1 sentinel recoded to missing.,Recommended feature.
+port_group,object,A,Port class from dest_port: well_known/registered/dynamic/unknown.,Redundant with dest_port.
+proto,object,B,Protocol as logged; layer differs by sensor.,Confounded with sensor; model sensors separately.
+src_ip_is_reconstructed,int8,META,1 if src_ip was stored as a number in the source XLSX and deterministically reconstructed.,Provenance flag; not a feature.
+suricata_severity,int64,C,"Suricata alert severity (0,1,3).",Label-defining; leakage.
+bytes_toserver,int64,B,Bytes client->server (non-zero on alert rows).,Heavy-tailed; apply log1p.
+bytes_toclient,int64,B,Bytes server->client (non-zero on alert rows).,Heavy-tailed; apply log1p.
+pkts_toserver,int64,B,Packets client->server (non-zero on alert rows).,Tier B.
+has_web_payload,int64,B,Web-payload indicator (1 in ~0.5% of rows).,May be co-derived with label.
+ip_total_events,int64,B,Number of rows for this src_ip in the whole file.,LOOK-AHEAD; recompute point-in-time for modelling.
+ip_unique_ports,int64,B,Distinct dest_port values for this src_ip (whole file).,LOOK-AHEAD.
+ip_alert_count,int64,B,Alert events for this src_ip (whole file).,LOOK-AHEAD; alerts are a label source.
+is_multiport_scan,int64,B,1 if ip_unique_ports >= 6 (whole file).,LOOK-AHEAD.
+attack_label,object,T,Heuristic attack category (7 classes in primary subset).,"Target. Rule-based, not verified ground truth."
+attack_label_id,int16,T,Integer encoding of attack_label (alphabetical order).,Target for ML; mapping in id->label below.
+label_group,object,LABEL,Coarse label group: Attack/Reconnaissance/Anomaly/Alert_Generic/Activity.,Derived from attack_label.
+attack_stage,object,LABEL,"Cyber-kill-chain stage derived from attack_label: 0-Other,1-Reconnaissance,2-CredentialAccess,3-Exploitation,4-PostExploitation.",Derived label; full coverage.
+attack_stage_rank,int16,LABEL,Numeric rank of attack_stage.,Derived label.
+is_attack,int8,LABEL,"1 if attack_label in {Reconnaissance_Scan, Web_Attack, Exploit_Malware, Brute_Force, Post_Exploitation}.",Derived binary target.
+geo_country,object,GEO,Country name (ip-api.com).,International enrichment; 100% coverage of canonical IPs.
+geo_country_code,object,GEO,ISO 3166-1 alpha-2 country code.,Enrichment.
+geo_continent,object,GEO,Continent name.,Derived from country code.
+geo_region,object,GEO,Region/state name.,Enrichment.
+geo_city,object,GEO,City name.,Enrichment; approximate.
+geo_lat,float64,GEO,"Latitude of IP geolocation (city-level, approximate).",Not exact location.
+geo_lon,float64,GEO,"Longitude of IP geolocation (city-level, approximate).",Not exact location.
+geo_timezone,object,GEO,IANA timezone.,Enrichment.
+geo_isp,object,GEO,ISP name.,Enrichment.
+geo_org,object,GEO,Organization name.,Enrichment.
+geo_asn,Int64,GEO,Autonomous System Number.,Enrichment.
+geo_as_org,object,GEO,AS organization name.,Enrichment.
+chain_n_chains,float64,CHAIN,"Number of attack-chain records for this IP (attack-chain logs, Mar-May 2026).",Period differs from main data; descriptive enrichment.
+chain_severity,object,CHAIN,Severity/severities observed for the IP in attack-chain logs.,Pipe-separated.
+chain_is_multistage,float64,CHAIN,1 if any multistage attack chain was observed for the IP.,Enrichment.
+chain_max_rank,float64,CHAIN,Maximum attack-chain rank observed.,Enrichment.
+chain_max_stage,object,CHAIN,Most advanced attack-chain stage observed.,Enrichment.
+chain_max_event_count,float64,CHAIN,Maximum number of events in a chain for the IP.,Enrichment.
+chain_honeypots,object,CHAIN,Honeypots involved in observed chains.,Pipe-separated.
+chain_stages,object,CHAIN,All attack-chain stages observed for the IP.,Pipe-separated.
+chain_first_seen,object,CHAIN,First attack-chain observation timestamp.,Enrichment.
+chain_last_seen,object,CHAIN,Last attack-chain observation timestamp.,Enrichment.
+chain_ip_rep,object,CHAIN,IP reputation label from attack-chain logs (e.g. known attacker).,Enrichment.
+chain_matched,int8,FLAG,1 if the IP appears in attack-chain logs.,Coverage indicator.
+external_attack_stage,object,EXTERNAL_STAGE,Most advanced attack_stage observed for the IP in raw logstash events (Apr 2026).,External label from log period; sparse by IP match.
+external_attack_stage_max_rank,float64,EXTERNAL_STAGE,Numeric rank of external_attack_stage.,Enrichment.
+external_attack_stage_records,float64,EXTERNAL_STAGE,Number of matched logstash events for the IP.,Enrichment.
+external_attack_stage_values,object,EXTERNAL_STAGE,All attack_stage values observed for the IP in logstash.,Pipe-separated.
+external_stage_matched,int8,FLAG,1 if the IP was found in raw logstash events.,Coverage indicator.
+attacker_os,-,REMOVED (constant),Constant 'unknown' in all rows.,Not present in dataset_tpot_2.
+has_malware_cmd,-,REMOVED (constant),Constant 0 in all rows.,Not present in dataset_tpot_2.
+has_credentials,-,REMOVED (constant),Constant 0 after excluding Cowrie rows.,Not present in dataset_tpot_2.
+username_len,-,REMOVED (constant),Constant 0 after excluding Cowrie rows.,Not present in dataset_tpot_2.
+password_len,-,REMOVED (constant),Constant 0 after excluding Cowrie rows.,Not present in dataset_tpot_2.
+cmd_len,-,REMOVED (constant),Constant 0 after excluding Cowrie rows.,Not present in dataset_tpot_2.
+geo_matched,-,REMOVED (constant),Constant 1 (100% coverage) after IP canonicalization; dropped as uninformative.,Not present in dataset_tpot_2.
